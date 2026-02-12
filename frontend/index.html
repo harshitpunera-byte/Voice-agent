@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Chatbot</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f7f9fc;
+            display: flex;
+            flex-direction: column;
+            height: 95vh;
+        }
+
+        h1 {
+            text-align: center;
+            color: #1a1a1a;
+            margin-bottom: 20px;
+            font-weight: 300;
+        }
+
+        #chat-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            background-color: transparent;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+            scrollbar-width: thin;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            line-height: 1.6;
+            word-wrap: break-word;
+            font-size: 15px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background-color: #007bff;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .bot-message {
+            align-self: flex-start;
+            background-color: white;
+            color: #2c3e50;
+            border-bottom-left-radius: 4px;
+            border: 1px solid #e1e4e8;
+        }
+
+        .bot-message p {
+            margin: 0 0 10px 0;
+        }
+
+        .bot-message p:last-child {
+            margin-bottom: 0;
+        }
+
+        .bot-message code {
+            background: #f0f0f0;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        .bot-message pre {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            padding: 15px;
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        input[type="text"] {
+            flex-grow: 1;
+            padding: 12px 20px;
+            border: 1px solid #dfe1e5;
+            border-radius: 25px;
+            outline: none;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #007bff;
+        }
+
+        button {
+            padding: 10px 24px;
+            cursor: pointer;
+            border: none;
+            border-radius: 25px;
+            background-color: #007bff;
+            color: white;
+            font-weight: 600;
+            transition: transform 0.1s, background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #0069d9;
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        #status {
+            text-align: center;
+            font-size: 0.85em;
+            color: #6a737d;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Voice AI</h1>
+
+    <div id="chat-container">
+        <!-- Messages will appear here -->
+        <div class="message bot-message">Hello! I'm your AI assistant. Type a message or start talking to chat with me.
+        </div>
+    </div>
+
+    <div class="controls">
+        <input type="text" id="textInput" placeholder="Type a message..." autofocus>
+        <button id="micButton" class="icon-button">
+            <svg id="micIcon" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" />
+                <path
+                    d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
+            </svg>
+        </button>
+        <button id="sendButton">Send</button>
+    </div>
+
+    <div id="status">Connecting...</div>
+
+    <style>
+        .icon-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+            padding: 0;
+            border-radius: 50%;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .icon-button:hover {
+            background-color: #0069d9;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .icon-button:active {
+            transform: scale(0.95);
+        }
+
+        #micButton svg {
+            transition: transform 0.2s;
+        }
+
+        .recording #micButton {
+            background-color: #dc3545;
+            box-shadow: 0 0 15px rgba(220, 53, 69, 0.6);
+            animation: pulse-red 1.5s infinite;
+        }
+
+        @keyframes pulse-red {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7);
+            }
+
+            70% {
+                transform: scale(1.05);
+                box-shadow: 0 0 0 10px rgba(220, 53, 69, 0);
+            }
+
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(220, 53, 69, 0);
+            }
+        }
+    </style>
+
+    <script>
+        const chatContainer = document.getElementById("chat-container");
+        const textInput = document.getElementById("textInput");
+        const sendButton = document.getElementById("sendButton");
+        const micButton = document.getElementById("micButton");
+        const micIcon = document.getElementById("micIcon");
+        const statusDiv = document.getElementById("status");
+
+        const MIC_SVG = '<path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>';
+        const STOP_SVG = '<rect x="6" y="6" width="12" height="12" fill="white" />';
+
+        // --- Hands-Free / VAD State ---
+        let mediaRecorder;
+        let audioChunks = [];
+        let isRecording = false;
+        let audioContext;
+        let analyser;
+        let stream;
+        let isSpeaking = false;
+        let silenceStartTime = 0;
+        let speechStartTime = 0; // Tracks the visual pulse of sound
+        let lastSoundTime = 0; // NEW: Tracks the last time audio was above threshold
+        let handsFreeEnabled = false;
+
+        // --- Audio Playback State ---
+        const audioElement = new Audio();
+        const mediaSource = new MediaSource();
+        audioElement.src = URL.createObjectURL(mediaSource);
+        let sourceBuffer;
+        let queue = [];
+        let isAiSpeaking = false;
+
+        mediaSource.addEventListener("sourceopen", () => {
+            sourceBuffer = mediaSource.addSourceBuffer("audio/mpeg");
+            sourceBuffer.addEventListener("updateend", () => {
+                if (queue.length > 0 && !sourceBuffer.updating) {
+                    sourceBuffer.appendBuffer(queue.shift());
+                }
+            });
+        });
+
+        audioElement.onplay = () => { isAiSpeaking = true; };
+        audioElement.onended = () => { isAiSpeaking = false; };
+        audioElement.onpause = () => { isAiSpeaking = false; };
+
+        // --- WebSocket ---
+        const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const socket = new WebSocket(`${protocol}//${window.location.host}/ws`);
+
+        socket.onopen = () => statusDiv.textContent = "Connected. Click Mic to enable Hands-Free.";
+        socket.onclose = () => statusDiv.textContent = "Disconnected.";
+
+        socket.onmessage = async (event) => {
+            if (typeof event.data === "string") {
+                const data = JSON.parse(event.data);
+                if (data.type === "caption") {
+                    handleCaption(data.text);
+                } else if (data.type === "history") {
+                    loadHistory(data.data);
+                } else if (data.type === "transcription") {
+                    addUserMessage(data.text);
+                } else if (data.type === "error") {
+                    statusDiv.textContent = data.message;
+                }
+            } else {
+                // Audio Bytes
+                const arrayBuffer = await event.data.arrayBuffer();
+                if (mediaSource.readyState === 'open') {
+                    if (sourceBuffer.updating || queue.length > 0) {
+                        queue.push(arrayBuffer);
+                    } else {
+                        sourceBuffer.appendBuffer(arrayBuffer);
+                        if (audioElement.paused) audioElement.play().catch(e => console.log("Play blocked:", e));
+                    }
+                }
+            }
+        };
+
+        async function initVoice() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    audio: { echoCancellation: true, noiseSuppression: true }
+                });
+
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                const source = audioContext.createMediaStreamSource(stream);
+                source.connect(analyser);
+                analyser.fftSize = 256;
+
+                let ignoreRecording = false;
+
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
+                mediaRecorder.onstop = () => {
+                    if (ignoreRecording) {
+                        audioChunks = [];
+                        ignoreRecording = false;
+                        return;
+                    }
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    socket.send(audioBlob);
+                    audioChunks = [];
+                    statusDiv.textContent = "Transcribing...";
+                };
+
+                requestAnimationFrame(vadLoop);
+                handsFreeEnabled = true;
+                document.body.classList.add("recording");
+                statusDiv.textContent = "Always Listening...";
+            } catch (err) {
+                console.error("Mic error:", err);
+                alert("Please allow mic access for Hands-Free mode.");
+            }
+        }
+
+        function vadLoop() {
+            if (!handsFreeEnabled) return;
+
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteFrequencyData(dataArray);
+
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+            const average = sum / dataArray.length;
+
+            const THRESHOLD = 35;
+            const SILENCE_LIMIT = 1500;
+            const SPEECH_CONFIRM_TIME = 150;
+            const VAD_GRACE_PERIOD = 200; // NEW: Grace period for confirmation pulse
+
+            if (average > THRESHOLD) {
+                lastSoundTime = Date.now(); // Mark when we last heard noise
+                if (!isSpeaking) {
+                    // IMMEDIATELY start capturing audio so we don't lose the first word
+                    if (!isRecording) startRecording();
+
+                    if (speechStartTime === 0) speechStartTime = Date.now();
+
+                    if (Date.now() - speechStartTime > SPEECH_CONFIRM_TIME) {
+                        isSpeaking = true;
+                        console.log("Verified speech! Interrupting AI...");
+                        stopAiSpeech();
+                    }
+                }
+                silenceStartTime = Date.now();
+            } else {
+                // Only reset the start timer if we've been silent for longer than the grace period
+                if (!isSpeaking && (Date.now() - lastSoundTime > VAD_GRACE_PERIOD)) {
+                    if (isRecording && (speechStartTime > 0) && (Date.now() - speechStartTime < SPEECH_CONFIRM_TIME)) {
+                        console.log("Transient noise ignored.");
+                        ignoreRecording = true;
+                        mediaRecorder.stop();
+                        isRecording = false;
+                    }
+                    speechStartTime = 0;
+                }
+
+                if (isSpeaking && (Date.now() - silenceStartTime > SILENCE_LIMIT)) {
+                    isSpeaking = false;
+                    console.log("Silence detected. Sending...");
+                    if (isRecording) stopRecording();
+                }
+            }
+            requestAnimationFrame(vadLoop);
+        }
+
+        function startRecording() {
+            if (isRecording) return;
+            audioChunks = [];
+            mediaRecorder.start();
+            isRecording = true;
+            statusDiv.textContent = "Listening...";
+        }
+
+        function stopRecording() {
+            if (!isRecording) return;
+            mediaRecorder.stop();
+            isRecording = false;
+            statusDiv.textContent = "Processing...";
+        }
+
+        function stopAiSpeech() {
+            // 1. Stop and reset Audio Element
+            audioElement.pause();
+
+            // 2. Clear Javascript-side queue
+            queue = [];
+
+            // 3. Clear Browser-side MediaSource buffer
+            if (sourceBuffer && !sourceBuffer.updating && mediaSource.readyState === 'open') {
+                try {
+                    const buffered = sourceBuffer.buffered;
+                    if (buffered.length > 0) {
+                        sourceBuffer.remove(0, buffered.end(buffered.length - 1));
+                    }
+                } catch (e) {
+                    console.error("Error clearing sourceBuffer:", e);
+                }
+            }
+
+            // 4. Signal Backend to stop generation
+            socket.send(JSON.stringify({ type: "interrupt" }));
+
+            // 5. Reset flags and UI
+            isAiSpeaking = false;
+            currentBotRawText = "";
+            currentBotMessageElement = null;
+            statusDiv.textContent = "Interrupted. Listening...";
+        }
+
+        micButton.addEventListener("click", () => {
+            if (!handsFreeEnabled) {
+                initVoice();
+            } else {
+                handsFreeEnabled = false;
+                if (isRecording) stopRecording();
+                document.body.classList.remove("recording");
+                statusDiv.textContent = "Hands-free disabled.";
+                if (stream) stream.getTracks().forEach(t => t.stop());
+            }
+        });
+
+        let currentBotRawText = "";
+        let currentBotMessageElement = null;
+
+        function handleCaption(text) {
+            if (!currentBotMessageElement) {
+                currentBotMessageElement = createBotMessage();
+                currentBotRawText = "";
+            }
+            if (currentBotRawText.length > 0 && !currentBotRawText.endsWith("\n")) {
+                currentBotRawText += " ";
+            }
+            currentBotRawText += text;
+            currentBotMessageElement.innerHTML = marked.parse(currentBotRawText);
+            scrollToBottom();
+        }
+
+        function loadHistory(history) {
+            if (!history) return;
+            chatContainer.innerHTML = "";
+            history.forEach(msg => {
+                const div = document.createElement("div");
+                div.className = `message ${msg.role === "user" ? "user-message" : "bot-message"}`;
+                div.innerHTML = marked.parse(msg.parts[0].text);
+                chatContainer.appendChild(div);
+            });
+            scrollToBottom();
+        }
+
+        function addUserMessage(text) {
+            const div = document.createElement("div");
+            div.className = "message user-message";
+            div.textContent = text;
+            chatContainer.appendChild(div);
+            scrollToBottom();
+            currentBotMessageElement = null;
+        }
+
+        function createBotMessage() {
+            const div = document.createElement("div");
+            div.className = "message bot-message";
+            chatContainer.appendChild(div);
+            scrollToBottom();
+            return div;
+        }
+
+        function scrollToBottom() { chatContainer.scrollTop = chatContainer.scrollHeight; }
+
+        function sendMessage() {
+            const text = textInput.value.trim();
+            if (text) {
+                // ALWAYS trigger interruption on new query
+                stopAiSpeech();
+                addUserMessage(text);
+                socket.send(text);
+                textInput.value = "";
+            }
+        }
+
+        sendButton.addEventListener("click", sendMessage);
+        textInput.addEventListener("keypress", (e) => { if (e.key === "Enter") sendMessage(); });
+
+        window.addEventListener('click', () => {
+            if (audioElement.paused && queue.length > 0) audioElement.play();
+        }, { once: true });
+    </script>
+</body>
+
+</html>
